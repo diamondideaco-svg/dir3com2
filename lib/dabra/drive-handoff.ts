@@ -94,9 +94,12 @@ export function driveHandoffForUsers(turns:readonly string[]):DriveHandoff {
   const confirmedEndpoint=dateTimeEndpoint(turn);
   if(previousCandidate&&confirmedEndpoint){setDateTime(state[confirmedEndpoint],previousCandidate);delete state.dateTimeUnresolved;}
   const serviceTurn=digits(turn).toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه');
-  if(!turnHasDeferredMarker(serviceTurn)) {
-   if(airportDriveService(turn))state.mode='airport';
-   else if(affirmativeChauffeur(turn))state.mode='chauffeur';
+  // A later independent review constraint is not a condition on the service.
+  // Shared action spans keep a condition connected to its own service request.
+  for(const span of conditionalActionSpans(serviceTurn)) {
+   if(turnHasDeferredMarker(span))continue;
+   if(airportDriveService(span))state.mode='airport';
+   else if(affirmativeChauffeur(span))state.mode='chauffeur';
   }
   const candidate=bareDateTime(turn);
   if(candidate&&state.mode==='chauffeur') {

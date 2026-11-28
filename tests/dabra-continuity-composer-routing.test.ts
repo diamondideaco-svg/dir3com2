@@ -329,6 +329,6 @@ test('Task255 generic search capture positive control observes a real market req
 test('Task267 literal signed Customer turns traverse actual composer and POST without a tracking diversion',async()=>{
  const prompts=JSON.parse(readFileSync(new URL('./fixtures/task267-signed-turns.json',import.meta.url),'utf8').replace(/^\uFEFF/,'')) as string[];
  const f=fixture('ar',{actualPost:true});
- for(const prompt of prompts){await f.send(prompt);assert.equal(String(f.requests.at(-1)!.get("message")),prompt);assert.equal(f.statuses.at(-1),200);const answer=f.messages().at(-1)!.text;assert.match(answer,/مراجعة متطلبات السيارة/);assert.doesNotMatch(answer,/أرسل مرجع|هل نتابع الرحلة الحالية|في أي مدينة|يرجى توضيح الميزانية|لم أجد سيارة للوجهة المطلوبة/);}
+ for(const prompt of prompts){await f.send(prompt);assert.equal(String(f.requests.at(-1)!.get("message")),prompt);assert.equal(f.statuses.at(-1),200);const answer=f.messages().at(-1)!.text;assert.match(answer,/مراجعة متطلبات السيارة/);assert.match(answer,/mode=chauffeur/);assert.doesNotMatch(answer,/أرسل مرجع|هل نتابع الرحلة الحالية|في أي مدينة|يرجى توضيح الميزانية|لم أجد سيارة للوجهة المطلوبة/);}
  assert.equal(f.requests.length,3);assert.equal(f.requests.some(form=>form.has('continuityTrip')),false);
 });

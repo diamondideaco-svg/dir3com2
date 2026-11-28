@@ -19,7 +19,7 @@ for(const [i,prompt] of turns.entries())test('literal signed Customer turn '+(i+
  assert.equal(plan.requirements.pickupAt,'2026-12-10T21:00');assert.equal(plan.requirements.returnAt,'2026-12-13T21:00');
  assert.equal(plan.requirements.passengers,3);assert.equal(plan.requirements.luggage,2);
  const answer=buildPlatformAssistantResponse(message,history,'ar',now,undefined,{currency:'SAR',snapshot:null}).answer;
- assert.match(answer,/مراجعة متطلبات السيارة/);assert.doesNotMatch(answer,/هل نتابع|أرسل مرجع|في أي مدينة|يرجى توضيح الميزانية|لم أجد سيارة للوجهة المطلوبة/);
+ assert.match(answer,/مراجعة متطلبات السيارة/);assert.match(answer,/mode=chauffeur/);assert.doesNotMatch(answer,/هل نتابع|أرسل مرجع|في أي مدينة|يرجى توضيح الميزانية|لم أجد سيارة للوجهة المطلوبة/);
  history.push({role:'user',content:message},{role:'assistant',content:answer});
 });
 for(const text of ['حالة الطلب REQ-ABCD1234','أريد إلغاء طلبي','I need help with payment','Track my requests'])test('real tracking/support preserved '+text,()=>assert.notEqual(agentIntent(text).tool,'discover'));
