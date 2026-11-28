@@ -114,7 +114,7 @@ export default forwardRef<ManagedDriveChatHandle,Props>(function ManagedDriveCha
     if(saved.key!==key.current||!serializedBody.current){key.current=saved.key;uncertain.current=true;throw Error('UNKNOWN_PRIOR_SUBMISSION');}
    }
    if(!key.current){
-    const parsed=parseDriveTrip({...plan?.requirements,...contact,flightNumber:'',flightArrival:'',specialRequest:'',notes:'',acknowledged:true});
+    const parsed=parseDriveTrip({...plan?.requirements,...contact,flightNumber:'',flightArrival:'',specialRequest:'',notes:plan?.requestNote??'',acknowledged:true});
     if(!parsed.trip){setError('invalid');return ar?'لم يُرسل طلب.':'No request was submitted.';}
     key.current=crypto.randomUUID();
     serializedBody.current=JSON.stringify({drive_offer_id:selected,catalog_version:catalog,trip:parsed.trip});
@@ -177,6 +177,7 @@ export default forwardRef<ManagedDriveChatHandle,Props>(function ManagedDriveCha
  return <section data-managed-drive-chat className="my-3 rounded-2xl border border-teal-200 bg-white p-4 text-sm text-slate-800" dir={ar?'rtl':'ltr'} aria-label={ar?'طلب مراجعة السيارة داخل الشات':'Car review request in chat'}>
   <h3 className="font-bold">{ar?'مراجعة متطلبات السيارة':'Review car requirements'}</h3>
   {error&&<p role="alert" className="my-2 text-red-700">{errorText[error]}</p>}
+  {plan?.requestNote&&!pending&&<p data-drive-chat-note>{plan.requestNote}</p>}
   {requirements&&<div data-drive-chat-summary className="my-3 space-y-1 break-words">
    <p>{ar?'الاستلام: ':'Pickup: '}{requirements.pickup} · <bdi>{requirements.pickupAt}</bdi></p>
    <p>{ar?'التسليم: ':'Return: '}{requirements.dropoff} · <bdi>{requirements.returnAt}</bdi> (Africa/Cairo)</p>
@@ -193,7 +194,7 @@ export default forwardRef<ManagedDriveChatHandle,Props>(function ManagedDriveCha
   {pending&&<div data-drive-chat-unconfirmed>
    <p>{ar?'راجع طلباتك قبل بدء طلب آخر. لن تُستبدل تفاصيل محاولة غير محسومة.':'Check your requests before starting another request. Details of an unresolved submission will not be replaced.'}</p>
    {serializedBody.current&&<button type="button" data-drive-chat-retry disabled={busy} onClick={announce} className="my-2 rounded-lg border px-4 py-2">{ar?'إعادة المحاولة بالتفاصيل نفسها':'Retry with the same details'}</button>}
-   <Link prefetch={false} href="/my-requests" data-drive-chat-existing-requests className="block font-semibold underline">{ar?'فتح طلباتي للتحقق':'Open my requests to check'}</Link>
+   <Link prefetch={false} href="/my-account" data-drive-chat-existing-requests className="block font-semibold underline">{ar?'فتح طلباتي للتحقق':'Open my requests to check'}</Link>
   </div>}
   {reference.current&&<div data-drive-chat-reference>
    <p className="my-2 font-semibold"><bdi>{reference.current}</bdi></p>

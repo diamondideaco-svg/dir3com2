@@ -144,7 +144,7 @@ function passengerCategory(text:string,units:string,noun:RegExp,dual:RegExp,none
 /** Called after shared normalization, including Arabic digit/letter normalization. */
 export function driveQuantities(text: string) {
   text=normalizeNegativeContractions(text);
-  const total=quantity(text,'people|persons?|passengers?|اشخاص|شخصا|شخص|ركاب|راكب(?:ا|ين|ان)?|مسافر(?:ين|ان)?',20,/شخصين|لشخصين/g,/العدد غير محدد|عدد الاشخاص غير محدد|لم نحدد العدد|passenger count (?:is )?unknown|number of people (?:is )?undecided/g,'(?:family|party|group) of');
+  const total=quantity(text,'people|persons?|passengers?|اشخاص|شخصا|شخص|ركاب|راكب(?:ا|ين|ان)?|مسافر(?:ين|ان)?',20,/شخصين|لشخصين/g,/العدد غير محدد|عدد الاشخاص غير محدد|لم نحدد العدد|passenger count (?:is )?unknown|number of people (?:is )?undecided/g,'(?:family|party|group) of|(?:ال)?ركاب\\s*[:：]?');
   const adultText=text.replace(/(?<![\p{L}])ل?شخصين\s+بالغين(?![\p{L}])/gu,'2 بالغين');
   const adults=passengerCategory(adultText,'adults?|بالغ(?:ين|ان)?|كبار',/\badults?\b|بالغ|كبار/u,/بالغان/g,/\b(?:no|without)\s+adults?\b|(?:بدون|بلا|لا)\s*(?:بالغ|كبار)/u);
   const children=passengerCategory(text,'children|child|kids?|اطفال|طفل(?:ين|ان|ه)?|اولاد|صغار',/\b(?:children|child|kids?)\b|اطفال|طفل|اولاد|صغار/u,/طفلان|طفلين/g,/\b(?:no|without)\s+(?:any\s+)?(?:children|child|kids?)\b|(?:بدون|بلا|لا)\s*(?:اطفال|طفل|اولاد|صغار)/u);
@@ -174,7 +174,7 @@ const currencies:Record<string,string>={دولار:'USD',ريال:'SAR',جنيه
 // One daily-basis grammar is shared by the budget fact and the allocation
 // following a choice. A time qualifier never selects one of two amounts.
 const budgetDayBasisSource=String.raw`(?:\b(?:per\s+day|daily|a\s+day)\b|(?<![\p{L}])(?:يومي(?:ا)?|لليوم|في\s+اليوم|كل\s+يوم)(?![\p{L}\p{N}]))`;
-const budgetTripBasisSource=String.raw`(?:total|whole\s+trip|للرحله|اجمالي|لكامل)`;
+const budgetTripBasisSource=String.raw`(?:\b(?:total|whole\s+trip)\b|(?<![\p{L}])(?:للرحله|اجمالي(?:ا)?|لكامل)(?![\p{L}]))`;
 const budgetDayBasis=new RegExp(budgetDayBasisSource,'u');
 const budgetAlternativePeriodSource=String.raw`(?:${budgetDayBasisSource}|(?:per[\s-]+|\/\s*)(?:day|night|week|month|trip)|nightly|weekly|monthly|اسبوعيا|شهريا)`;
 // Numeric tokens are consumed whole. An ASCII comma has no locale in this
@@ -260,7 +260,7 @@ export const isRejectedBudgetChangeCurrency=Object.assign((text:string,index:num
 function budgetIn(text:string, previous:Budget|null, explicitSameBudget=false):Budget|null|undefined {
   if(/ميزانيه غير محدده بعد|الميزانيه غير محدده بعد|لم احدد الميزانيه|budget (?:is )?undecided|have not decided.*budget/.test(text))return null;
   if(/no (?:fixed |set )?budget|no (?:maximum|limit)|flexible budget|budget is flexible|ميزانيه مفتوحه|الميزانيه مفتوحه|لا يوجد سقف|ما عندي سقف|بدون سقف/.test(text))return {kind:'flexible'};
-  const isNegated = (index:number) => /(?:\bnot|\bno|(?<!\p{L})(?:ليست|ليس|لا|مش|مو)(?:\s+(?:اريد|ابغي|احتاج))?)\s*(?:(?:budget|ميزانيه|الميزانيه)\s*)?$/u.test(text.slice(Math.max(0,index-48),index));
+  const isNegated = (index:number) => /(?:\bnot|\bno|(?<!\p{L})و?(?:ليست|ليس|لا|مش|مو)(?:\s+(?:اريد|ابغي|احتاج))?)\s*(?:(?:budget|ميزانيه|الميزانيه)\s*)?$/u.test(text.slice(Math.max(0,index-48),index));
   const candidates=budgetCandidates(text);
   const selected = candidates.filter(m=>!isNegated(m.index)).sort((a,b)=>a.index-b.index).at(-1);
   if (!selected && candidates.some(m=>isNegated(m.index))) return null;
@@ -409,7 +409,7 @@ export function driveBudgetState(userTurns:readonly string[]) {
       const token=piece.match(/\b(?:usd|sar|egp|eur|aed)\b|دولار|ريال|جنيه|يورو|درهم/u)?.[0];
       const currency=token?(currencies[token]??token.toUpperCase()):null;
       const basis=budgetDayBasis.test(piece)?'day'
-        :/\b(?:total|whole trip)\b|للرحله|اجمالي|لكامل/u.test(piece)?'trip':null;
+        :new RegExp(budgetTripBasisSource,'u').test(piece)?'trip':null;
       const candidates=budgetCandidates(piece);
       // Two explicitly offered budget amounts are proposals, not authority
       // to replace the confirmed cap with whichever appears last. Keep the

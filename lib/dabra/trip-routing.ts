@@ -74,7 +74,7 @@ export function cityRoles(message: string) {
     // time or polite acknowledgement rather than name another place. Keep
     // unknown bare place candidates unresolved; do not treat every comma as
     // a new destination or exclude arbitrary Arabic words beginning with ل.
-    const nonLocationAdjunct=/^(?:for|with|without|during|after|before|because|please|kindly|thank|thanks|regards|regarding|including|especially|ل(?:ل)?(?:راكب(?:ين|ان)?|مسافر(?:ين|ان)?|شخص(?:ين|ان)?|عائل[هة]|اسر[هة]|اطفال|طفل(?:ين|ان)?|بالغ(?:ين|ان)?|ركاب)|شكر(?:ا|ًا)?|مشكور|فضلا)$/u;
+    const nonLocationAdjunct=/^(?:for|with|without|during|after|before|because|please|kindly|thank|thanks|regards|regarding|including|especially|و?الاستخدام(?:ات)?|ل(?:ل)?(?:راكب(?:ين|ان)?|مسافر(?:ين|ان)?|شخص(?:ين|ان)?|عائل[هة]|اسر[هة]|اطفال|طفل(?:ين|ان)?|بالغ(?:ين|ان)?|ركاب)|شكر(?:ا|ًا)?|مشكور|فضلا)$/u;
     const driverAdjunct=/^(?:ب|مع)?(?:سائق|سواق)(?:ه|ها)?$/u;
     return !nonPlaceAlternative.test(value)&&!nonPlaceAlternative.test(bare)
       && !nonLocationAdjunct.test(value)&&!driverAdjunct.test(value)&&!/^(?:then|destination|وجهه|وجهتي|جهه|ثم)$/u.test(bare)
@@ -153,7 +153,7 @@ export function cityRoles(message: string) {
     const separateServiceCity=residence && destinationIndex>(service?.index ?? -1);
     // An approval clause introduced by 'في حال' is not a city.
     // Limit this exception to that grammatical form so unknown places stay guarded.
-    const planningPhrase=/^(?:ترتيب التفاصيل|تخطيط الرحله)(?![\p{L}])/u.test(phrase);
+    const planningPhrase=/^(?:الطلب|ترتيب التفاصيل|تخطيط الرحله)(?![\p{L}])/u.test(phrase);
     const conditionalPhrase=/^حال(?:ه)?(?=$|[^\p{L}])/u.test(phrase) && turnHasDeferredIntent('في '+phrase);
     const tripReference=/^(?:نفس|هذه|هذي)\s+(?:ال)?رحله(?![\p{L}])/u.test(phrase)
       || /^(?:ال)?رحله\s+(?:نفسها|الحاليه|المحفوظه)(?![\p{L}])/u.test(phrase)

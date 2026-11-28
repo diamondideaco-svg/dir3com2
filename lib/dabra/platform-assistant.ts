@@ -728,7 +728,7 @@ function buildPlatformContextText(message: string, history: Turn[] = [], trip?: 
   // The bounded transcript is not mutated and assistant assertions are never facts.
   const reconstructed: Turn[] = [];
   for (const turn of history.slice(-24)) {
-    const content = turn.content.slice(0, 500);
+    const content = turn.content.slice(0, 4000);
     reconstructed.push({ role: turn.role, content: turn.role === 'user' ? contextualStayGuests(content, reconstructed) ?? contextualDriveParty(content, reconstructed) ?? content : content });
   }
   const currentMessage=contextualStayGuests(message,reconstructed) ?? contextualDriveParty(message,reconstructed) ?? message;
@@ -778,7 +778,7 @@ export function platformContext(message:string,history:Turn[] = [],trip?:SavedTr
 function preferenceContext(message: string, history: Turn[]) {
   // Carry only bounded user preferences, never assistant assertions or account data.
   // New explicit preferences override old ones, including when the user names a family.
-  const turns = [...history.filter(t => t.role === 'user').slice(-12).map(t => t.content.slice(0, 500)), message];
+  const turns = [...history.filter(t => t.role === 'user').slice(-12).map(t => t.content.slice(0, 4000)), message];
   const reset = turns.findLastIndex((turn,index) => {const decision=newTripRequested.decision(turn,turns[index-1]);return decision.kind==='new'||decision.refused||decision.contested;});
   const relevant = turns.slice(Math.max(0, reset));
   const preferences = relevant.map(turn => tripPreferences(normalizePlatformQuery(turn)));
@@ -1158,7 +1158,7 @@ function platformDriveDialogue({ message, history, context, trip }: {
     if(candidate.mentioned)baggage=candidate;
   }
   if(baggage.mentioned)preferences.luggage=baggage.value;
-  return driveCatalogueDestinationEligible(text, trip) ? driveDialogue([...history.filter(t => t.role === 'user').slice(-12).map(t => normalizePlatformQuery(t.content.slice(0, 500))), normalizePlatformQuery(message)], preferences) : null;
+  return driveCatalogueDestinationEligible(text, trip) ? driveDialogue([...history.filter(t => t.role === 'user').slice(-12).map(t => normalizePlatformQuery(t.content.slice(0, 4000))), normalizePlatformQuery(message)], preferences) : null;
 }
 
 /** A single active Drive dialogue can consume its own follow-up without inference. */
@@ -1567,7 +1567,7 @@ export function preparePlatformMarketDisplay(request:PlatformUserRequest,family:
 }
 
 export type ManagedDriveChatRequirements=Partial<DriveSearch>&{customerBudget?:CustomerBudgetRequirement};
-export type ManagedDriveChatPlan={active:boolean;blocked:boolean;summary:string;question:string|null;requirements:ManagedDriveChatRequirements};
+export type ManagedDriveChatPlan={active:boolean;blocked:boolean;summary:string;question:string|null;requirements:ManagedDriveChatRequirements;requestNote?:string};
 /** The same issued USER scope supplies editable requirements for every client.
  * This is not identity, an offer, availability, creation consent or approval authority. */
 export function managedDriveChatPlan(input:PlatformUserRequest,locale:Locale,now=Date.now()):ManagedDriveChatPlan {
@@ -1617,5 +1617,7 @@ export function managedDriveChatPlan(input:PlatformUserRequest,locale:Locale,now
    if(error)question=error==='PICKUP_TOO_SOON'?(ar?'اختر استلامًا بعد ٦ ساعات على الأقل.':'Choose pickup at least six hours ahead.'):(ar?'موعد الاستلام أو التسليم غير صالح؛ وضحه بتوقيت القاهرة.':'The pickup or return time is invalid; clarify it in Cairo time.');
   }
  }
- return currentMatchingScope(scope)?{active:true,blocked:question!==null,summary:copy.summary,question,requirements:r}:empty(false,ar?'تغير سياق الطلب.':'The request context changed.');
+ // Only a bounded, explicitly labelled customer note is carried, never the transcript.
+ const requestNote=planningUserTurns(message,history).flatMap(turn=>[...turn.matchAll(/(?:^|[.!?؟\n])\s*(?:ملاحظة الطلب|request note)\s*[:：]\s*([^.!?؟\n]{1,300})/giu)].map(match=>match[1].trim())).at(-1);
+ return currentMatchingScope(scope)?{active:true,blocked:question!==null,summary:copy.summary,question,requirements:r,...(requestNote?{requestNote}:{})}:empty(false,ar?'تغير سياق الطلب.':'The request context changed.');
 }
