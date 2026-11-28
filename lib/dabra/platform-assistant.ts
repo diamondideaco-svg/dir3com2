@@ -739,6 +739,7 @@ function buildPlatformContextText(message: string, history: Turn[] = [], trip?: 
   const followup=isDriveDateTimeContinuation([...reconstructed.filter(turn=>turn.role==='user').map(turn=>turn.content),currentMessage]) || planningContinuation || newTripRequested.decision(currentMessage).mentioned || resumePlatformTripRequested(currentMessage) || platformFamilies(currentMessage).length>0 || currentPreferences.city || currentPreferences.ambiguous
     || currentPreferences.hasDates || currentPreferences.partyMentioned || currentPreferences.luggageMentioned || currentPreferences.durationMentioned || currentPreferences.rooms
     || /\b(?:per day|daily|whole trip|total)\b|للرحله|اجمالي|لكامل|لليوم|في اليوم|يومي/.test(normalizePlatformQuery(currentMessage))
+    || /^(?:ملاحظه الطلب|request note)\s*[:：]/u.test(normalizePlatformQuery(currentMessage))
     || platformCurrencySelection(currentMessage).mentioned || /^(?:yes|no|not sure|نعم|لا|مش عارف|ما ادري)$/.test(normalizePlatformQuery(currentMessage))
     || /\b(?:cheaper|cheapest|expensive|budget|manual|automatic|sport|quiet|quieter|slower|relaxed|shade|indoor|outdoor|accessible)\b|ارخص|أرخص|اغلى|أغلى|ميزاني|اقتصادي|اهدا|أهدأ|اهدأ|هادئ|هادي|خليه اهدى/.test(normalizePlatformQuery(currentMessage));
   if (!followup) return currentMessage;

@@ -2,7 +2,7 @@ import type { SuccessfulTaskContinuityBinding } from '@/lib/dabra/continuity-cha
 import { selectSuccessfulTaskPilot, successfulTaskProductionGate } from '@/lib/dabra/successful-task-production-policy';
 import { successfulTaskChatResponse } from '@/lib/dabra/successful-task-chat';
 import { conversationIntent } from '@/lib/dabra/conversation-renderer';
-import { resolveDriveTemporalText } from '@/lib/dabra/drive-time.mjs';
+import { resolveDriveTemporalText, replayDriveTemporalText } from '@/lib/dabra/drive-time.mjs';
 import { after, NextRequest, NextResponse } from 'next/server';
 import { platformCurrencySelection, platformConversationScope, platformFamilies, refinePlatformTrip, hasActivePlatformDriveDialogue, createPlatformScopeOwner, platformUserRequest, platformUserRequestScope, platformUserRequestFacts, platformRequestCurrencySelection, platformRequestDisplayPolicy } from '@/lib/dabra/platform-assistant';
 type AI2ChatTurn = { role: 'user' | 'assistant'; content: string };
@@ -34,7 +34,8 @@ type ParsedChatRequest = { body: AI2ChatRequest | null; attachmentCount: number;
 
 const MAX_HISTORY_USER_TURNS = 12;
 const MAX_HISTORY_SCAN_TURNS = 64;
-const MAX_TURN_LENGTH = 500;
+// Match the bounded Core Drive planning turn limit; never clip a normal trip at 500 characters.
+const MAX_TURN_LENGTH = 4000;
 const MAX_ATTACHMENTS = 3;
 async function parseChatRequest(request: NextRequest): Promise<ParsedChatRequest> {
   const contentType = request.headers.get('content-type')?.toLowerCase() ?? '';
@@ -136,7 +137,7 @@ export async function POST(request: NextRequest) {
   const serverAttachmentNote = parsed.attachmentCount
     ? (locale === 'ar' ? `[أرفق المستخدم ${parsed.attachmentCount} ملفًا تحقق الخادم من سلامة نوعه. محتوى الملفات غير مُرسل إلى مزود الذكاء الاصطناعي، فلا تدّعِ قراءته.]` : `[The user attached ${parsed.attachmentCount} server-validated file(s). Their contents are not sent to the AI provider, so do not claim to have read them.]`)
     : undefined;
-  let scopedMessage = message;
+  let scopedMessage = resolveDriveTemporalText(message,planningNow).text;
 
   if (!message) {
     if (body?.stream === true) {
@@ -161,7 +162,7 @@ export async function POST(request: NextRequest) {
   if (rawRequestId !== undefined && rawRequestId !== null && !requestId) {
     return NextResponse.json({ error: 'Invalid request.' }, { status: 400, headers: { 'Cache-Control': 'private, no-store' } });
   }
-  let history = sanitizeHistory(body?.history);
+  let history = sanitizeHistory(body?.history).map(turn=>({...turn,content:turn.role==='user'?replayDriveTemporalText(turn.content,undefined):turn.content}));
   let trip = null;
   let originalTrip:SavedTrip|null=null;
   let continuityBinding: Readonly<{ revision: number; generation: number }> | undefined;

@@ -986,7 +986,7 @@ function DabraChatCommerceSession() {
             <input ref={attachmentRef} type="file" hidden multiple accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(event) => handleAttachments(event.target.files)} />
             <button type="button" className="dabra-composer-icon" aria-label={t.attach} disabled={!identityResolved} onClick={() => attachmentRef.current?.click()}><FiPaperclip /></button>
             <button type="button" className="dabra-composer-icon" aria-label={t.enableVoice} disabled={!identityResolved || chatInFlight} onClick={toggleVoice}><FiMic /></button>
-            <input value={input} disabled={!identityResolved} maxLength={500} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) void sendMessage(); }} placeholder={identityResolved ? t.placeholder : t.securePlaceholder} aria-label={t.messageLabel} />
+            <input value={input} disabled={!identityResolved} maxLength={4000} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) void sendMessage(); }} placeholder={identityResolved ? t.placeholder : t.securePlaceholder} aria-label={t.messageLabel} />
             <button type="button" className="dabra-send" aria-label={t.send} onClick={() => void sendMessage()} disabled={!identityResolved || (!input.trim() && !continuityDraft && !attachments.length) || chatInFlight}><FiSend /></button>
           </div>
           {continuityDraft&&<p role="status">{language==='ar'?'نية الرحلة المحفوظة، بانتظار تأكيد الإرسال:':'Saved trip intent, awaiting your confirmation to send:'} {continuityDraft}</p>}

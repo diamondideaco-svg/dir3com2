@@ -230,11 +230,13 @@ test('credential binding: actual GET uses canonical CEO and existing null-subjec
   assert.ok(diagnosticStart > 0, 'CEO diagnostic boundary must remain explicit');
   const post = normalizedRoute.slice(0, diagnosticStart);
   const diagnostic = normalizedRoute.slice(diagnosticStart);
+  // Task267 adds bounded4000 USER turns and canonical current/explicit historical dates.
+  // Full POST delta requires independent review; auth/funding/identity guards remain.
   // The complete Task265 POST delta adds a trusted Cairo planning clock and
   // calendar-only successful-response header; authority/funding guards are retained.
   // New baselines require independent review of the full POST delta. Keep the
   // unchanged CEO GET suffix pinned separately and its runtime assertions active.
-  assert.equal(createHash('sha256').update(post).digest('hex'), '999815827c8654687a62f109be952e0eb260e61a2d150a948ccd88448f6cbd4d');
+  assert.equal(createHash('sha256').update(post).digest('hex'), '525266bd8d379005294c3914ae9be39e9061f9893022fc532ce14b000c53832f');
   assert.equal(createHash('sha256').update(diagnostic).digest('hex'), '1002a6eda1616aadc1cc9a0450ffd7031d36803164fbde89d4cb8d4470b04135');
   const loaded = compileModule('../app/api/ai2/chat/route.ts', id => {
     if (id === '@/lib/dabra/credential-binding') return credentialBindingModule;

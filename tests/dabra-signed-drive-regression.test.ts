@@ -19,7 +19,7 @@ for(const [i,prompt] of turns.entries())test('literal signed Customer turn '+(i+
  assert.equal(plan.requirements.pickupAt,'2026-12-10T21:00');assert.equal(plan.requirements.returnAt,'2026-12-13T21:00');
  assert.equal(plan.requirements.passengers,3);assert.equal(plan.requirements.luggage,2);
  const answer=buildPlatformAssistantResponse(message,history,'ar',now,undefined,{currency:'SAR',snapshot:null}).answer;
- assert.match(answer,/مراجعة متطلبات السيارة/);assert.doesNotMatch(answer,/هل نتابع|أرسل مرجع|في أي مدينة|يرجى توضيح الميزانية/);
+ assert.match(answer,/مراجعة متطلبات السيارة/);assert.doesNotMatch(answer,/هل نتابع|أرسل مرجع|في أي مدينة|يرجى توضيح الميزانية|لم أجد سيارة للوجهة المطلوبة/);
  history.push({role:'user',content:message},{role:'assistant',content:answer});
 });
 for(const text of ['حالة الطلب REQ-ABCD1234','أريد إلغاء طلبي','I need help with payment','Track my requests'])test('real tracking/support preserved '+text,()=>assert.notEqual(agentIntent(text).tool,'discover'));
@@ -45,4 +45,11 @@ test('decimal punctuation and a conditional pickup remain blocked',()=>{
 test('a separate airport transfer is never promoted to a daily chauffeur request',()=>{
  const message='I need an airport transfer in Cairo. Pickup from Cairo airport on 2026-12-10 at 21:00. Return to Cairo hotel on 2026-12-10 at 23:00. We are 3 people with 2 bags. Budget 800 SAR for the whole trip.';
  const plan=managedDriveChatPlan(platformContext(message),'en',now);assert.equal(plan.blocked,true);assert.equal(plan.requirements.mode,'airport');
+});
+
+test('a separate explicit request note preserves the reviewed trip, without inferring a new service',()=>{
+ const previous=resolveDriveTemporalText(turns[0],now).text;
+ const plan=managedDriveChatPlan(platformContext('ملاحظة الطلب: QA TEST / لا تنفّذ',[{role:'user',content:previous}]),'ar',now);
+ assert.equal(plan.blocked,false,JSON.stringify(plan));assert.equal(plan.requestNote,'QA TEST / لا تنفّذ');assert.deepEqual(plan.requirements.customerBudget,{amount:'800',currency:'SAR',basis:'trip'});assert.equal(plan.requirements.pickupAt,'2026-12-10T21:00');
+ const alone=managedDriveChatPlan(platformContext('Request note: QA TEST / do not fulfil'),'en',now);assert.equal(alone.blocked,true);
 });
