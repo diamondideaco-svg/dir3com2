@@ -21,7 +21,7 @@ const arabicServiceVerb=String.raw`(?:استخدم|تستخدم|اعرض|تعر�
 const arabicServiceIntent=String.raw`(?:(?:اريد|ابي|ابغي|احتاج)(?:\s+(?:ان\s+)?${arabicServiceVerb})?|(?:اعرض|اظهر|استخدم|ابحث\s+عن|اختر|احجز|رتب))`;
 /** Backward-compatible boolean plus the shared whole-turn decision. */
 export const newTripRequested = Object.assign(
-  (message:string) => tripTurnDecision(message).kind === 'new',
+  (message:string,previousUser?:string) => tripTurnDecision(message,previousUser).kind === 'new',
   { decision:tripTurnDecision, deferred:turnHasDeferredIntent, deferredMarker:turnHasDeferredMarker, actionSpans:conditionalActionSpans, normalizeNegation:normalizeNegativeContractions, arabicAnyDeterminer, arabicServiceVerb, arabicServiceIntent },
 );
 export function withoutRoutingCities(message: string) {
@@ -37,7 +37,8 @@ export function withoutRoutingCities(message: string) {
 
 /** Bounded city-role interpretation, not a general NLU or authorization source. */
 export function cityRoles(message: string) {
-  const text = normalize(message);
+  // Explicit interface wording names where to continue the conversation, not a trip destination.
+  const text = normalize(message).replace(/\bhere\s+in\s+(?:the\s+)?chat\b|(?<![\p{L}])هنا\s+في\s+(?:الشات|المحادثه)(?![\p{L}])|(?<![\p{L}])في\s+رسالتي\s+(?:السابقه|الاخيره)(?![\p{L}])|\bin\s+(?:my|the)\s+(?:previous|preceding|last)\s+message\b/gu,' ');
   const tokens = cities.flatMap(([name, ar]) => [name, normalize(ar)].map(alias => ({ name, alias })))
     .flatMap(({ name, alias }) => [...text.matchAll(new RegExp(`(?<![\\p{L}])${alias}(?![\\p{L}])`, 'gu'))]
       .map(match => ({ name, index: match.index!, end: match.index! + alias.length })));
@@ -73,7 +74,7 @@ export function cityRoles(message: string) {
     // time or polite acknowledgement rather than name another place. Keep
     // unknown bare place candidates unresolved; do not treat every comma as
     // a new destination or exclude arbitrary Arabic words beginning with ل.
-    const nonLocationAdjunct=/^(?:for|with|without|during|after|before|because|please|kindly|thank|thanks|regards|regarding|including|especially|ل(?:ل)?(?:راكب(?:ين|ان)?|مسافر(?:ين|ان)?|شخص(?:ين|ان)?|عائل[هة]|اسر[هة]|اطفال|طفل(?:ين|ان)?|بالغ(?:ين|ان)?|ركاب)|شكر(?:ا|ًا)?|مشكور|فضلا)$/u;
+    const nonLocationAdjunct=/^(?:for|with|without|during|after|before|because|please|kindly|thank|thanks|regards|regarding|including|especially|و?الاستخدام(?:ات)?|ل(?:ل)?(?:راكب(?:ين|ان)?|مسافر(?:ين|ان)?|شخص(?:ين|ان)?|عائل[هة]|اسر[هة]|اطفال|طفل(?:ين|ان)?|بالغ(?:ين|ان)?|ركاب)|شكر(?:ا|ًا)?|مشكور|فضلا)$/u;
     const driverAdjunct=/^(?:ب|مع)?(?:سائق|سواق)(?:ه|ها)?$/u;
     return !nonPlaceAlternative.test(value)&&!nonPlaceAlternative.test(bare)
       && !nonLocationAdjunct.test(value)&&!driverAdjunct.test(value)&&!/^(?:then|destination|وجهه|وجهتي|جهه|ثم)$/u.test(bare)
@@ -152,7 +153,7 @@ export function cityRoles(message: string) {
     const separateServiceCity=residence && destinationIndex>(service?.index ?? -1);
     // An approval clause introduced by 'في حال' is not a city.
     // Limit this exception to that grammatical form so unknown places stay guarded.
-    const planningPhrase=/^(?:ترتيب التفاصيل|تخطيط الرحله)(?![\p{L}])/u.test(phrase);
+    const planningPhrase=/^(?:الطلب|ترتيب التفاصيل|تخطيط الرحله)(?![\p{L}])/u.test(phrase);
     const conditionalPhrase=/^حال(?:ه)?(?=$|[^\p{L}])/u.test(phrase) && turnHasDeferredIntent('في '+phrase);
     const tripReference=/^(?:نفس|هذه|هذي)\s+(?:ال)?رحله(?![\p{L}])/u.test(phrase)
       || /^(?:ال)?رحله\s+(?:نفسها|الحاليه|المحفوظه)(?![\p{L}])/u.test(phrase)

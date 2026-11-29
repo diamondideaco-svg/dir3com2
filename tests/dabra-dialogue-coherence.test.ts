@@ -178,7 +178,7 @@ test('unbounded locale input is processed promptly and POST uses only its bounde
  const start=performance.now();
  assert.equal(explicitDabraReplyLocale('رد'+' '.repeat(64000)+'!'),null);
  assert.ok(performance.now()-start<3000,'locale parsing should not backtrack quadratically');
- const response=await POST(new NextRequest('http://localhost/api/ai2/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:'سيارة'+' '.repeat(500)+'reply in English',locale:'ar'})}));
+ const response=await POST(new NextRequest('http://localhost/api/ai2/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:'سيارة'+' '.repeat(4000)+'reply in English',locale:'ar'})}));
  assert.equal(response.status,200);assert.equal((await response.json()).language,'ar');
 });
 
