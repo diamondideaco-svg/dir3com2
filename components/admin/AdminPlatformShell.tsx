@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import styles from './ProtectedOperations.module.css';
 import LogoutButton from '@/components/auth/LogoutButton';
+import CredentialBindingDiagnostic from '@/components/admin/CredentialBindingDiagnostic';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 import { executiveDashboardCopy } from '@/lib/i18n/executive-dashboard';
 import { visibleProtectedNavigation } from '@/lib/navigation/route-catalog';
@@ -81,6 +82,8 @@ export default function AdminPlatformShell({
             ) : null}
           </nav>
       </header>
+
+      {isCeo ? <CredentialBindingDiagnostic ar={ar} /> : null}
 
       <div id="operations-content" className={styles.content}>{children}</div>
     </div>
