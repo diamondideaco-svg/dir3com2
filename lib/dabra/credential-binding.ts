@@ -6,7 +6,7 @@ type RuntimeContext = Readonly<{
   environment: string | undefined; sourceSha: string | undefined; databaseHostname: string | null;
 }>;
 export type CredentialBindingDependencies = Readonly<{
-  authorize: () => Promise<string | null>;
+  authorize: (reportDenial?: (reason: AuthorizationDenialReason) => void) => Promise<string | null>;
   readBindings: (signal: AbortSignal) => Promise<
     Readonly<{ kind: 'ok'; data: unknown }> | Readonly<{ kind: 'error' }>
   >;
@@ -16,6 +16,23 @@ export type CredentialBindingDependencies = Readonly<{
 type BindingBody =
   | Readonly<{ status: 'MATCH' | 'MISMATCH' | 'UNBOUND'; provider: AgentProviderId; sourceSha: string }>
   | Readonly<{ status: 'DENIED' | 'ERROR' | 'INVALID_REQUEST' }>;
+
+type AuthorizationDenialReason = 'SESSION' | 'PROJECT' | 'CEO';
+type DenialStage = 'CONTEXT' | 'INITIAL_AUTH' | 'RECHECK_AUTH';
+type DenialReason = AuthorizationDenialReason | 'ORIGIN' | 'SITE' | 'MISSING' | 'UNSPECIFIED' | 'IDENTITY_CHANGED';
+// At most eight log attempts per loaded module instance, across all requests.
+// Cold starts and other serverless instances have separate counters; this is not
+// a deployment-wide limit. Suppression never affects the authorization result.
+const denialLogLimit = 8;
+let denialLogCount = 0;
+function denied(stage: DenialStage, reason: DenialReason, signal: AbortSignal) {
+  const result = response({ status: 'DENIED' }, 403);
+  if (!signal.aborted && denialLogCount < denialLogLimit) {
+    denialLogCount++;
+    try { console.warn('TASK217_CREDENTIAL_BINDING_DENIED', stage, reason); } catch {}
+  }
+  return result;
+}
 
 const digest = /^[a-f0-9]{64}$/;
 const source = /^[a-f0-9]{40}$/;
@@ -68,17 +85,31 @@ export async function checkRuntimeCredentialBinding(
       return response({ status: 'INVALID_REQUEST' }, 400);
     }
     const origin = request.headers.get('origin'), site = request.headers.get('sec-fetch-site');
-    if ((origin !== null && origin !== url.origin)
-      || (site !== null && site !== 'same-origin' && site !== 'none') || (!origin && !site)) {
-      return response({ status: 'DENIED' }, 403);
+    if (origin !== null && origin !== url.origin) {
+      return denied('CONTEXT', 'ORIGIN', request.signal);
+    }
+    if (site !== null && site !== 'same-origin' && site !== 'none') {
+      return denied('CONTEXT', 'SITE', request.signal);
+    }
+    if (!origin && !site) {
+      return denied('CONTEXT', 'MISSING', request.signal);
     }
     if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 5000) {
       return response({ status: 'ERROR' }, 503);
     }
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(timeoutMs)]);
-    const actor = await bounded(dependencies.authorize, signal);
+    const authorize = async () => {
+      let reason: AuthorizationDenialReason | 'UNSPECIFIED' = 'UNSPECIFIED';
+      const actor = await bounded(() => dependencies.authorize(value => {
+        if (!signal.aborted && ['SESSION', 'PROJECT', 'CEO'].includes(value)) reason = value;
+      }), signal);
+      return { actor, reason };
+    };
+    const { actor, reason } = await authorize();
     if (actor === stopped) return response({ status: 'ERROR' }, 503);
-    if (!actor) return response({ status: 'DENIED' }, 403);
+    if (!actor) {
+      return denied('INITIAL_AUTH', reason, signal);
+    }
     const runtime = dependencies.runtime();
     if (!validRuntime(runtime)) return response({ status: 'ERROR' }, 503);
 
@@ -90,9 +121,11 @@ export async function checkRuntimeCredentialBinding(
     }
     const expected = Object.prototype.hasOwnProperty.call(read.data.credentialBindings, provider)
       ? read.data.credentialBindings[provider] : undefined;
-    const currentActor = await bounded(dependencies.authorize, signal);
+    const { actor: currentActor, reason: currentReason } = await authorize();
     if (currentActor === stopped) return response({ status: 'ERROR' }, 503);
-    if (currentActor !== actor) return response({ status: 'DENIED' }, 403);
+    if (currentActor !== actor) {
+      return denied('RECHECK_AUTH', currentActor ? 'IDENTITY_CHANGED' : currentReason, signal);
+    }
 
     // All awaited authority/database reads are complete before the actual key read.
     const current = dependencies.runtime();

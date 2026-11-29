@@ -309,10 +309,16 @@ export async function GET(request: NextRequest) {
       import('@/lib/auth/team-access'),
     ]);
     return await checkRuntimeCredentialBinding(request, {
-      async authorize() {
+      async authorize(reportDenial) {
         const auth = await createSupabaseRequestClient(request);
-        if (!auth || !isCredentialBindingCoreProject(getSupabaseClientHostname(auth.supabase))) return null;
-        return await isCeoActor(auth.supabase, auth.user) ? auth.user.id : null;
+        if (!auth) { reportDenial?.('SESSION'); return null; }
+        if (!isCredentialBindingCoreProject(getSupabaseClientHostname(auth.supabase))) {
+          reportDenial?.('PROJECT'); return null;
+        }
+        if (!await isCeoActor(auth.supabase, auth.user)) {
+          reportDenial?.('CEO'); return null;
+        }
+        return auth.user.id;
       },
       async readBindings(signal) {
         if (!supabaseAdmin) return { kind: 'error' };
